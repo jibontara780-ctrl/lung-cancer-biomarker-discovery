@@ -1,6 +1,7 @@
 numpy
 pandas
 scipy
+statsmodels
 scikit-learn
 xgboost
 Boruta
@@ -9,6 +10,11 @@ scanpy
 anndata
 matplotlib
 matplotlib-venn
+venn
 seaborn
 joblib
+openpyxl
+python-docx
+requests
+xenaPython
 jupyter

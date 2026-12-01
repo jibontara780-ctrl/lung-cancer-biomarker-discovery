@@ -10,15 +10,36 @@ __pycache__/
 venv/
 env/
 
+# R artifacts
+.Rhistory
+.RData
+.Ruserdata
+
 # Jupyter checkpoints
 .ipynb_checkpoints/
 
-# Data, intermediate outputs, and generated figures (uncomment to track locally if needed)
+# Raw data, intermediate outputs, logs, and generated figures
 data/*
 !data/.gitkeep
+!data/deg_raw/
+data/deg_raw/*
+!data/deg_raw/.gitkeep
 !data/series_matrix/
 data/series_matrix/*
 !data/series_matrix/.gitkeep
+!data/enrichment/
+data/enrichment/*
+!data/enrichment/Input_13_Genes.txt
+!data/tcga_gtex/
+data/tcga_gtex/*
+!data/tcga_gtex/.gitkeep
+!data/variants/
+data/variants/*
+!data/variants/.gitkeep
+!data/drug_repurposing/
+data/drug_repurposing/*
+!data/drug_repurposing/.gitkeep
 results/
 figures/
+logs/
 *.pkl

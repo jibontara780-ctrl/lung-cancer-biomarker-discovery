@@ -43,9 +43,16 @@ ml_file = os.path.join(
 )
 
 deg_file = os.path.join(
-    DATA_DIR,
+    PROJECT_ROOT,
+    "results",
+    "deg_analysis",
     "Common_DEGs_4_Datasets.csv"
 )
+if not os.path.exists(deg_file):
+    deg_file = os.path.join(
+        DATA_DIR,
+        "Common_DEGs_4_Datasets.csv"
+    )
 
 output_file = os.path.join(
     INTERSECTION_DIR,

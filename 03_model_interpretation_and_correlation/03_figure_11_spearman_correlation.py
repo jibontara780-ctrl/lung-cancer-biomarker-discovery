@@ -57,9 +57,16 @@ ML_COMMON_FILE = os.path.join(
 
 DEG_FILE = os.path.join(
     PROJECT_ROOT,
-    "data",
+    "results",
+    "deg_analysis",
     "Common_DEGs_4_Datasets.csv"
 )
+if not os.path.isfile(DEG_FILE):
+    DEG_FILE = os.path.join(
+        PROJECT_ROOT,
+        "data",
+        "Common_DEGs_4_Datasets.csv"
+    )
 
 OUTPUT_DIR = os.path.join(
     PROJECT_ROOT,
