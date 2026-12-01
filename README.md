@@ -1,0 +1,101 @@
+# Lung Cancer Biomarker Discovery Pipeline
+
+Reproducible bioinformatics and machine learning pipeline for multi-cohort lung cancer transcriptomic batch-effect correction, leakage-free feature selection, **Super Hybrid Stacking (SHS)** classification, consensus biomarker identification, and model explainability.
+
+---
+
+## Repository Structure
+
+```text
+lung-cancer-biomarker-discovery/
+├── 01_preprocessing/
+│   ├── 01_geo_data_preprocessing.ipynb         # GEO TXT-to-CSV conversion, probe filtering, transpose & binary labeling
+│   └── 02_combat_batch_correction.ipynb        # ComBat batch correction, RobustScaler preprocessing, Figures 4 & 5
+├── 02_feature_selection_and_ml/
+│   ├── 01_unified_ml_pipeline.py               # Leakage-free repeated patient-grouped CV, LOCO validation & SHS modeling
+│   ├── 02_ml_common_genes_intersection.py      # 3-way intersection of top 2,000 genes (Boruta ∩ SVM-RFE ∩ LIME) & Venn plot
+│   └── 03_final_biomarker_signature.py         # Intersection of ML consensus genes with common DEGs & Venn plot
+├── 03_interpretation_and_figures/
+│   ├── 01_generate_figures_6_7_9.py            # Publication Figures 6, 7, and 9 (600 DPI PNG/PDF + metric CSVs)
+│   ├── 02_figure_10_lime_interpretation.py     # Figure 10: LIME local explanation of SHS on the final 13-gene signature
+│   └── 03_figure_11_spearman_correlation.py    # Figure 11: 13×13 Spearman correlation heatmap & matrix
+├── data/
+│   └── series_matrix/                          # Optional GEO *_series_matrix.txt files for Patient_ID extraction
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Overview of Methodology
+
+1. **Data Preprocessing & Batch-Effect Correction (`01_preprocessing/`)**
+   - Processes public NCBI GEO lung cancer microarray cohorts (`GSE18842`, `GSE19804`, `GSE151101`; 448 total samples: 218 Normal, 230 Cancer).
+   - Performs empirical Bayes batch-effect correction using ComBat (`scanpy.pp.combat`), missing/zero-variance checks, and `RobustScaler` normalization (without clipping).
+   - Generates **Figure 4** (PCA before vs. after ComBat) and **Figure 5** (expression distributions before vs. after ComBat + RobustScaler).
+
+2. **Leakage-Free Feature Selection & Classification (`02_feature_selection_and_ml/`)**
+   - **Cross-Validation (`01_unified_ml_pipeline.py`)**: Repeated 5-fold patient-grouped cross-validation (`3 repeats × 5 folds = 15 folds` via `StratifiedGroupKFold` using GEO `Patient_ID`, falling back to `StratifiedKFold` if metadata is absent), plus **Leave-One-Cohort-Out (LOCO)** cross-cohort validation.
+   - **Inside-Fold Preprocessing & Feature Ranking**: Median imputation, zero-variance filtering, and `RobustScaler` are fit strictly on each outer training fold, followed by three independent feature rankers (**Boruta**, **SVM-RFE**, and **LIME**) evaluated across 8 subset sizes (`8000` down to `1000` genes; primary subset = `2000`).
+   - **Classifiers Evaluated**:
+     - **Extra Trees** (`n_estimators=700`)
+     - **XGBoost** (`n_estimators=300`, `max_depth=3`, `learning_rate=0.05`)
+     - **Soft Voting** (`RF + ET + XGB`)
+     - **Stacking** (`LDA + ET + XGB` → `LogisticRegression` meta-learner)
+     - **Super Hybrid Stacking (SHS)** (`RF + ET + XGB + SVM + LDA` → `LogisticRegression` meta-learner)
+     - **Regularized Logistic Regression** (`LogisticRegressionCV` L2 baseline) & leave-one-learner-out **SHS ablation** variants
+   - **Biomarker Consensus (`02_ml_common_genes_intersection.py`, `03_final_biomarker_signature.py`)**:
+     - Computes the 3-way consensus among top 2,000 genes from Boruta, SVM-RFE, and LIME (`Boruta ∩ SVM-RFE ∩ LIME`).
+     - Intersects ML consensus genes with `Common_DEGs_4_Datasets.csv` to derive the final 13-gene biomarker signature.
+
+3. **Interpretability & Publication Figures (`03_interpretation_and_figures/`)**
+   - **Figure 6**: Logistic Regression meta-learner coefficient magnitudes for base learners in SHS (SVM-RFE 2,000 genes).
+   - **Figure 7**: 2×3 panel of empirical out-of-fold (OOF) confusion matrices and ROC curves across Boruta, SVM-RFE, and LIME (2,000 genes).
+   - **Figure 9**: 5-fold patient-grouped CV confusion matrix and mean ROC curve of SHS on the final 13-gene signature.
+   - **Figure 10**: LIME local interpretation (`5,000` perturbations) for a held-out Cancer sample predicted near `0.97` probability across all 13 signature genes.
+   - **Figure 11**: 13×13 Spearman rank correlation matrix and heatmap across all 448 samples.
+
+---
+
+## Setup & Installation
+
+Python 3.10+ is recommended. Create a virtual environment and install dependencies:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+---
+
+## Data Placement
+
+Place input files (not tracked in Git) in `data/` before running the scripts:
+
+- `data/combined_combat_preprocessed.csv` — ComBat-corrected and preprocessed expression matrix (`target`, `Batch`, and gene columns), generated by `01_preprocessing/02_combat_batch_correction.ipynb` (or place labeled cohort CSVs `GSE18842_matrix_Transpose_labeled.csv`, `GSE19804_matrix_Transpose_labeled.csv`, and `GSE151101_matrix_Transpose_labeled.csv` in `data/` to regenerate it).
+- `data/Common_DEGs_4_Datasets.csv` — Common differentially expressed genes file used in `03_final_biomarker_signature.py` and `03_figure_11_spearman_correlation.py`.
+- `data/series_matrix/` *(optional)* — GEO `GSE*_series_matrix.txt` files for automatic extraction of `GEO_Accession`, tissue annotations, and `Patient_ID` grouping in `01_unified_ml_pipeline.py`.
+
+---
+
+## Running the Pipeline
+
+Execute scripts from the repository root (outputs are automatically saved to `results/` and `figures/`):
+
+```bash
+# 1. Preprocessing & ComBat batch correction (interactive notebooks)
+jupyter notebook 01_preprocessing/01_geo_data_preprocessing.ipynb
+jupyter notebook 01_preprocessing/02_combat_batch_correction.ipynb
+
+# 2. Leakage-free ML pipeline, gene intersections & final signature
+python3 02_feature_selection_and_ml/01_unified_ml_pipeline.py
+python3 02_feature_selection_and_ml/02_ml_common_genes_intersection.py
+python3 02_feature_selection_and_ml/03_final_biomarker_signature.py
+
+# 3. Publication figures & model interpretation
+python3 03_interpretation_and_figures/01_generate_figures_6_7_9.py
+python3 03_interpretation_and_figures/02_figure_10_lime_interpretation.py
+python3 03_interpretation_and_figures/03_figure_11_spearman_correlation.py
+```

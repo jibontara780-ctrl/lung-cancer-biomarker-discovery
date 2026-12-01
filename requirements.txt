@@ -1,0 +1,14 @@
+numpy
+pandas
+scipy
+scikit-learn
+xgboost
+Boruta
+lime
+scanpy
+anndata
+matplotlib
+matplotlib-venn
+seaborn
+joblib
+jupyter

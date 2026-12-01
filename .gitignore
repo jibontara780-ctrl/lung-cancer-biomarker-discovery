@@ -1,0 +1,24 @@
+# macOS & OS artifacts
+.DS_Store
+Thumbs.db
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Data, intermediate outputs, and generated figures (uncomment to track locally if needed)
+data/*
+!data/.gitkeep
+!data/series_matrix/
+data/series_matrix/*
+!data/series_matrix/.gitkeep
+results/
+figures/
+*.pkl
